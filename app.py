@@ -11,9 +11,405 @@ token = secrets.token_urlsafe(32)
 admin = os.environ.get('ISSUER_PASSWORD') or secrets.token_urlsafe(12)
 print('Demo issuer password:', admin, flush=True)
 
-def page(title,body):
-    return HTMLResponse(f'''<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{title}</title><style>
-    *{{box-sizing:border-box}}body{{font:16px system-ui;background:#f1f5f9;color:#17243a;margin:0}}header{{background:#132c46;color:white;padding:24px max(5%,calc((100% - 1000px)/2))}}nav{{display:flex;gap:20px;flex-wrap:wrap;margin-top:14px}}nav a{{color:#dbeafe;text-decoration:none}}main{{max-width:1000px;margin:32px auto;padding:0 20px}}section{{background:white;border:1px solid #dbe3ed;border-radius:12px;padding:24px;margin-bottom:18px}}label{{display:block;margin-top:12px;font-weight:600}}input,textarea{{display:block;width:100%;padding:12px;border:1px solid #aab8ca;border-radius:6px;font:inherit;margin:6px 0 14px}}button{{background:#174c78;color:white;border:0;padding:12px 20px;border-radius:6px;font:inherit;cursor:pointer}}pre{{white-space:pre-wrap;overflow-wrap:anywhere;background:#edf2f7;padding:16px}}.grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}}h1,h2{{margin-top:0}}small{{color:#52647a}}.result{{font-size:22px;font-weight:bold}} </style><header><strong>ACADEMIC CREDENTIAL VERIFICATION</strong><nav><a href="/">Dashboard</a><a href="/issue">Issue credential</a><a href="/verify">Verify credential</a><a href="/chain">Blockchain explorer</a><a href="/revoke">Revoke</a></nav></header><main><h1>{title}</h1>{body}<small>Educational prototype · Single authorized demonstration issuer · Use fictional student data only.</small></main></html>''')
+def page(title, body):
+    return HTMLResponse(f'''<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<style>
+    * {{
+        box-sizing: border-box;
+    }}
+
+    :root {{
+        --bg: #07111f;
+        --bg2: #0b1628;
+        --panel: rgba(12, 24, 42, 0.88);
+        --panel-2: rgba(15, 32, 58, 0.92);
+        --border: rgba(74, 222, 128, 0.22);
+        --text: #e6f1ff;
+        --muted: #8aa0bf;
+        --green: #4ade80;
+        --green-2: #22c55e;
+        --cyan: #22d3ee;
+        --blue: #60a5fa;
+        --danger: #fb7185;
+        --shadow: 0 0 0 1px rgba(74, 222, 128, 0.08), 0 10px 30px rgba(0, 0, 0, 0.35);
+    }}
+
+    body {{
+        margin: 0;
+        font: 16px/1.5 system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+        color: var(--text);
+        background:
+            radial-gradient(circle at top left, rgba(34, 211, 238, 0.14), transparent 28%),
+            radial-gradient(circle at top right, rgba(74, 222, 128, 0.16), transparent 24%),
+            linear-gradient(135deg, #040b15 0%, #07111f 45%, #0a1628 100%);
+        min-height: 100vh;
+    }}
+
+    body::before {{
+        content: "";
+        position: fixed;
+        inset: 0;
+        background-image:
+            linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+        background-size: 40px 40px;
+        pointer-events: none;
+        opacity: 0.18;
+    }}
+
+    header {{
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        background: rgba(4, 11, 21, 0.82);
+        backdrop-filter: blur(14px);
+        border-bottom: 1px solid rgba(96, 165, 250, 0.14);
+    }}
+
+    .header-wrap {{
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 22px 24px 18px;
+    }}
+
+    .brand-row {{
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+    }}
+
+    .brand {{
+        display: flex;
+        align-items: center;
+        gap: 14px;
+    }}
+
+    .brand-icon {{
+        width: 48px;
+        height: 48px;
+        border-radius: 14px;
+        display: grid;
+        place-items: center;
+        font-size: 22px;
+        background: linear-gradient(135deg, rgba(34, 211, 238, 0.22), rgba(74, 222, 128, 0.22));
+        border: 1px solid rgba(74, 222, 128, 0.24);
+        box-shadow: 0 0 25px rgba(34, 211, 238, 0.10);
+    }}
+
+    .brand-text {{
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }}
+
+    .eyebrow {{
+        font-size: 12px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--green);
+        font-weight: 700;
+    }}
+
+    .brand-title {{
+        font-size: 20px;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+    }}
+
+    .tag {{
+        padding: 8px 12px;
+        border-radius: 999px;
+        background: rgba(74, 222, 128, 0.10);
+        border: 1px solid rgba(74, 222, 128, 0.26);
+        color: #bff7d0;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }}
+
+    nav {{
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-top: 18px;
+    }}
+
+    nav a {{
+        text-decoration: none;
+        color: var(--text);
+        padding: 10px 14px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid transparent;
+        transition: 0.2s ease;
+        font-weight: 600;
+    }}
+
+    nav a:hover {{
+        color: white;
+        border-color: rgba(34, 211, 238, 0.30);
+        background: rgba(34, 211, 238, 0.08);
+        box-shadow: 0 0 18px rgba(34, 211, 238, 0.08);
+    }}
+
+    main {{
+        max-width: 1180px;
+        margin: 34px auto 60px;
+        padding: 0 24px;
+        position: relative;
+        z-index: 1;
+    }}
+
+    .hero {{
+        margin-bottom: 22px;
+        padding: 28px;
+        border-radius: 24px;
+        background: linear-gradient(135deg, rgba(14, 28, 49, 0.95), rgba(9, 20, 36, 0.92));
+        border: 1px solid rgba(96, 165, 250, 0.16);
+        box-shadow: var(--shadow);
+    }}
+
+    .hero-top {{
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        margin-bottom: 10px;
+    }}
+
+    .hero-badge {{
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        border-radius: 999px;
+        background: rgba(34, 211, 238, 0.10);
+        border: 1px solid rgba(34, 211, 238, 0.22);
+        color: #b8f5ff;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }}
+
+    h1 {{
+        margin: 0;
+        font-size: clamp(30px, 5vw, 50px);
+        line-height: 1.08;
+        letter-spacing: -0.03em;
+    }}
+
+    .hero p {{
+        margin: 10px 0 0;
+        color: var(--muted);
+        max-width: 760px;
+        font-size: 16px;
+    }}
+
+    section {{
+        background: var(--panel);
+        border: 1px solid rgba(96, 165, 250, 0.14);
+        border-radius: 20px;
+        padding: 24px;
+        margin-bottom: 18px;
+        box-shadow: var(--shadow);
+    }}
+
+    .grid {{
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+        gap: 18px;
+        margin-bottom: 18px;
+    }}
+
+    .grid section {{
+        margin-bottom: 0;
+        background: linear-gradient(180deg, rgba(16, 31, 54, 0.94), rgba(10, 22, 39, 0.94));
+    }}
+
+    h2 {{
+        margin: 0 0 10px;
+        font-size: 18px;
+        color: #f5fbff;
+    }}
+
+    h3 {{
+        margin: 0 0 10px;
+    }}
+
+    label {{
+        display: block;
+        margin-top: 14px;
+        margin-bottom: 6px;
+        color: #d9e7ff;
+        font-weight: 700;
+        font-size: 15px;
+    }}
+
+    input, textarea {{
+        width: 100%;
+        display: block;
+        margin: 0 0 12px;
+        padding: 14px 16px;
+        color: var(--text);
+        background: rgba(6, 15, 28, 0.85);
+        border: 1px solid rgba(96, 165, 250, 0.20);
+        border-radius: 14px;
+        outline: none;
+        font: inherit;
+        transition: 0.2s ease;
+    }}
+
+    input:focus, textarea:focus {{
+        border-color: rgba(34, 211, 238, 0.7);
+        box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.10);
+    }}
+
+    button {{
+        margin-top: 6px;
+        padding: 13px 18px;
+        border: 0;
+        border-radius: 14px;
+        font: inherit;
+        font-weight: 800;
+        letter-spacing: 0.01em;
+        cursor: pointer;
+        color: #04121d;
+        background: linear-gradient(135deg, var(--green), var(--cyan));
+        box-shadow: 0 10px 24px rgba(34, 211, 238, 0.16);
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }}
+
+    button:hover {{
+        transform: translateY(-1px);
+        box-shadow: 0 12px 28px rgba(34, 211, 238, 0.22);
+    }}
+
+    p {{
+        color: #d5e3f8;
+        margin: 0 0 10px;
+    }}
+
+    small {{
+        display: block;
+        margin-top: 14px;
+        color: var(--muted);
+        font-size: 13px;
+    }}
+
+    pre {{
+        margin: 12px 0 0;
+        padding: 18px;
+        border-radius: 16px;
+        overflow-x: auto;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        background: rgba(5, 12, 23, 0.96);
+        border: 1px solid rgba(74, 222, 128, 0.16);
+        color: #b9fbc0;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 14px;
+        line-height: 1.55;
+    }}
+
+    a {{
+        color: var(--cyan);
+    }}
+
+    .result {{
+        font-size: 26px;
+        font-weight: 900;
+        color: var(--green);
+        letter-spacing: -0.02em;
+    }}
+
+    .footer-note {{
+        margin-top: 16px;
+        padding: 14px 18px;
+        border-radius: 16px;
+        background: rgba(255,255,255,0.03);
+        border: 1px solid rgba(255,255,255,0.06);
+        color: var(--muted);
+    }}
+
+    @media (max-width: 640px) {{
+        .header-wrap {{
+            padding: 18px 16px 16px;
+        }}
+
+        main {{
+            padding: 0 16px;
+        }}
+
+        .hero {{
+            padding: 22px;
+        }}
+
+        section {{
+            padding: 18px;
+        }}
+
+        nav a {{
+            width: 100%;
+            text-align: center;
+        }}
+    }}
+</style>
+</head>
+<body>
+<header>
+    <div class="header-wrap">
+        <div class="brand-row">
+            <div class="brand">
+                <div class="brand-icon">⛓</div>
+                <div class="brand-text">
+                    <div class="eyebrow">Blockchain secured</div>
+                    <div class="brand-title">Academic Credential Verification</div>
+                </div>
+            </div>
+            <div class="tag">Crypto themed prototype</div>
+        </div>
+
+        <nav>
+            <a href="/">Dashboard</a>
+            <a href="/issue">Issue credential</a>
+            <a href="/verify">Verify credential</a>
+            <a href="/chain">Blockchain explorer</a>
+            <a href="/revoke">Revoke</a>
+        </nav>
+    </div>
+</header>
+
+<main>
+    <div class="hero">
+        <div class="hero-top">
+            <div class="hero-badge">Decentralized verification interface</div>
+        </div>
+        <h1>{title}</h1>
+        <p>
+            Secure academic credential issuance and verification powered by hashing,
+            digital signatures and an immutable blockchain ledger.
+        </p>
+    </div>
+
+    {body}
+
+    <div class="footer-note">
+        Educational prototype · Single authorized demonstration issuer · Use fictional student data only.
+    </div>
+</main>
+</body>
+</html>''')
 
 def form(path, content, protected=False):
     return f'<section><form method="post" action="{path}"><input type="hidden" name="csrf" value="{token}">{content}'+ ('<label>Issuer password<input type="password" name="password" required></label>' if protected else '')+'<button>Submit</button></form></section>'
