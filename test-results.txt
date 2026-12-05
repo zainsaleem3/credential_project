@@ -1,0 +1,15 @@
+test_duplicate_revocation (test_blockchain.Tests.test_duplicate_revocation) ... ok
+test_empty_fields (test_blockchain.Tests.test_empty_fields) ... ok
+test_fake_signature (test_blockchain.Tests.test_fake_signature) ... ok
+test_modified (test_blockchain.Tests.test_modified) ... ok
+test_persistence (test_blockchain.Tests.test_persistence) ... ok
+test_privacy (test_blockchain.Tests.test_privacy) ... ok
+test_revoked (test_blockchain.Tests.test_revoked) ... ok
+test_tampered_block (test_blockchain.Tests.test_tampered_block) ... ok
+test_unknown_revocation (test_blockchain.Tests.test_unknown_revocation) ... ok
+test_valid (test_blockchain.Tests.test_valid) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.027s
+
+OK
