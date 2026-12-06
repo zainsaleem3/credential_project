@@ -377,7 +377,6 @@ def page(title, body):
                     <div class="brand-title">Academic Credential Verification</div>
                 </div>
             </div>
-            <div class="tag">Crypto themed prototype</div>
         </div>
 
         <nav>
@@ -403,10 +402,6 @@ def page(title, body):
     </div>
 
     {body}
-
-    <div class="footer-note">
-        Educational prototype · Single authorized demonstration issuer · Use fictional student data only.
-    </div>
 </main>
 </body>
 </html>''')
