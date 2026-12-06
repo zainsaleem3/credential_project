@@ -12,6 +12,8 @@ admin = os.environ.get('ISSUER_PASSWORD') or secrets.token_urlsafe(12)
 print('Demo issuer password:', admin, flush=True)
 
 def page(title, body):
+    active = {'Dashboard':'/', 'Issue credential':'/issue', 'Credential issued':'/issue', 'Issue failed':'/issue', 'Verify credential':'/verify', 'Verification result':'/verify', 'Blockchain explorer':'/chain', 'Revoke credential':'/revoke', 'Revocation result':'/revoke'}.get(title, '')
+    links = ''.join(f'<a href="{path}"'+ (' aria-current="page"' if path == active else '')+f'>{label}</a>' for path,label in [('/', 'Dashboard'),('/issue','Issue credential'),('/verify','Verify credential'),('/chain','Blockchain explorer'),('/revoke','Revoke')])
     return HTMLResponse(f'''<!doctype html>
 <html lang="en">
 <head>
@@ -364,6 +366,30 @@ def page(title, body):
             text-align: center;
         }}
     }}
+
+    :root {{ color-scheme: dark; }}
+    nav a[aria-current="page"] {{ color: var(--green); border-color: var(--green); background: rgba(74,222,128,.08); }}
+    .grid section {{ position:relative; overflow:hidden; padding:24px; }}
+    .grid section::after {{ content:""; position:absolute; width:96px; height:96px; right:-30px; top:-34px; border:1px solid rgba(34,211,238,.25); border-radius:24px; transform:rotate(35deg); pointer-events:none; }}
+    .grid section h2 {{ font-size:36px; letter-spacing:-.05em; margin:8px 0 0; font-variant-numeric:tabular-nums; }}
+    .grid section small {{ margin:0; text-transform:uppercase; letter-spacing:.1em; font-size:11px; }}
+    .ok {{ color:var(--green)!important; }}
+    .bad {{ color:var(--danger)!important; }}
+    .metric-icon {{ color:var(--cyan); font-family:monospace; font-size:18px; margin-bottom:16px; display:block; }}
+    .actions {{ display:flex; gap:12px; flex-wrap:wrap; margin-top:20px; }}
+    .action {{ display:inline-block; text-decoration:none; padding:11px 16px; border:1px solid rgba(34,211,238,.4); border-radius:12px; font-weight:700; }}
+    .action:hover {{ background:rgba(34,211,238,.10); }}
+    .steps {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; margin-top:20px; }}
+    .step {{ background:rgba(5,12,23,.6); border:1px solid rgba(96,165,250,.18); padding:16px; border-radius:14px; }}
+    .step b {{ display:block; margin:8px 0; }}
+    .step span {{ color:var(--muted); font-size:13px; }}
+    .step code {{ color:var(--green); }}
+    textarea {{ font-family:ui-monospace,Consolas,monospace; font-size:14px; }}
+    :focus-visible {{ outline:2px solid var(--cyan); outline-offset:3px; }}
+    .hero {{ position:relative; overflow:hidden; }}
+    .hero::after {{ content:""; position:absolute; right:-40px; top:-60px; width:190px; height:190px; border:1px solid rgba(34,211,238,.14); border-radius:40px; transform:rotate(35deg); pointer-events:none; }}
+    .footer-note {{ font-size:12px; }}
+    input[type="hidden"] {{ display:none; }}
 </style>
 </head>
 <body>
@@ -380,11 +406,7 @@ def page(title, body):
         </div>
 
         <nav>
-            <a href="/">Dashboard</a>
-            <a href="/issue">Issue credential</a>
-            <a href="/verify">Verify credential</a>
-            <a href="/chain">Blockchain explorer</a>
-            <a href="/revoke">Revoke</a>
+            {links}
         </nav>
     </div>
 </header>
@@ -392,22 +414,23 @@ def page(title, body):
 <main>
     <div class="hero">
         <div class="hero-top">
-            <div class="hero-badge">Decentralized verification interface</div>
+            <div class="hero-badge">Cryptographic credential verification</div>
         </div>
         <h1>{title}</h1>
         <p>
             Secure academic credential issuance and verification powered by hashing,
-            digital signatures and an immutable blockchain ledger.
+            digital signatures and a tamper-evident local ledger.
         </p>
     </div>
 
     {body}
+    <div class="footer-note">LOCAL DEMO · SHA-256 / Ed25519 · Single authorized issuer · Fictional student data only</div>
 </main>
 </body>
 </html>''')
 
 def form(path, content, protected=False):
-    return f'<section><form method="post" action="{path}"><input type="hidden" name="csrf" value="{token}">{content}'+ ('<label>Issuer password<input type="password" name="password" required></label>' if protected else '')+'<button>Submit</button></form></section>'
+    return f'<section><form method="post" action="{path}"><input type="hidden" name="csrf" value="{token}">{content}'+ ('<label>Issuer password<input type="password" name="password" required></label>' if protected else '')+f'<button>{ {"/issue":"Issue signed credential","/verify":"Verify authenticity","/revoke":"Revoke credential"}.get(path,"Submit")}</button></form></section>'
 
 async def read_form(request, protected=False):
     from urllib.parse import parse_qs
@@ -422,7 +445,8 @@ async def read_form(request, protected=False):
 def home():
     with lock:
         n=len(ledger.chain); valid=ledger.validate(); issued=sum(b['event']['type']=='issue' for b in ledger.chain)
-    return page('Dashboard',f'<div class="grid"><section><small>Blocks</small><h2>{n}</h2></section><section><small>Credentials issued</small><h2>{issued}</h2></section><section><small>Chain integrity</small><h2>{"Valid" if valid else "Invalid"}</h2></section></div><section><h2>How it works</h2><p>Issue a signed credential, save its JSON certificate, and submit it on the verification page. Only a random identifier and hash are stored on the ledger. Revocation adds a new block.</p></section>')
+    status_class = 'ok' if valid else 'bad'
+    return page('Dashboard',f'<div class="grid"><section><span class="metric-icon">[ 01 ]</span><small>Total blocks</small><h2>{n}</h2></section><section><span class="metric-icon">[ 02 ]</span><small>Credentials issued</small><h2>{issued}</h2></section><section><span class="metric-icon">[ 03 ]</span><small>Chain integrity</small><h2 class="{status_class}">{"Valid" if valid else "Invalid"}</h2></section></div><section><h2>Credential lifecycle</h2><div class="steps"><div class="step"><code>01 / ISSUE</code><b>Sign credential</b><span>Authorize and sign a digital certificate.</span></div><div class="step"><code>02 / RECORD</code><b>Anchor to ledger</b><span>Record a credential hash and identifier.</span></div><div class="step"><code>03 / VERIFY</code><b>Check authenticity</b><span>Validate the signature and revocation status.</span></div></div><div class="actions"><a class="action" href="/issue">Issue credential →</a><a class="action" href="/verify">Verify credential →</a><a class="action" href="/chain">Explore ledger →</a></div></section>')
 
 @app.get('/issue')
 def issue_form():
@@ -448,14 +472,16 @@ async def verify(request:Request):
     try:
         with lock: result=ledger.verify(json.loads(values.get('packet','')))
     except (ValueError,TypeError): result='Invalid JSON'
-    return page('Verification result',f'<section><p class="result">{escape(result)}</p><a href="/verify">Verify another credential</a></section>')
+    status_class = "ok" if result == "Valid" else "bad"
+    return page('Verification result',f'<section><p class="result {status_class}">{escape(result)}</p><a href="/verify">Verify another credential</a></section>')
 
 @app.get('/chain')
 def chain():
     with lock:
         blocks=''.join(f'<section><h2>Block {b["index"]} · {escape(b["event"]["type"])}</h2><pre>{escape(json.dumps(b,indent=2))}</pre></section>' for b in ledger.chain)
         status=ledger.validate()
-    return page('Blockchain explorer',f'<section>Chain integrity: {"Valid" if status else "Invalid"}</section>'+blocks)
+    status_class = "ok" if status else "bad"
+    return page('Blockchain explorer',f'<section>Chain integrity: <strong class="{status_class}">{"Valid" if status else "Invalid"}</strong></section>'+blocks)
 
 @app.get('/revoke')
 def revoke_form():
