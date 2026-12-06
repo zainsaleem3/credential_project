@@ -1,8 +1,6 @@
 """Security helpers for the Academic Credential Verification prototype.
 
 These helpers centralize CSRF token handling and issuer-password checks.
-The application is intended for local educational demonstrations, not
-production deployment.
 """
 import secrets
 
