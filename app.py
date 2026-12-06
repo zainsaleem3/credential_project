@@ -14,6 +14,8 @@ print('Demo issuer password:', admin, flush=True)
 def page(title, body):
     active = {'Dashboard':'/', 'Issue credential':'/issue', 'Credential issued':'/issue', 'Issue failed':'/issue', 'Verify credential':'/verify', 'Verification result':'/verify', 'Blockchain explorer':'/chain', 'Revoke credential':'/revoke', 'Revocation result':'/revoke'}.get(title, '')
     links = ''.join(f'<a href="{path}"'+ (' aria-current="page"' if path == active else '')+f'>{label}</a>' for path,label in [('/', 'Dashboard'),('/issue','Issue credential'),('/verify','Verify credential'),('/chain','Blockchain explorer'),('/revoke','Revoke')])
+    subtitles = {'Dashboard':'Monitor credential activity and the integrity of your local ledger.', 'Issue credential':'Create a signed academic record with an authorized issuer.', 'Verify credential':'Validate a certificate against its signature and ledger record.', 'Blockchain explorer':'Inspect the cryptographic links between ledger blocks.', 'Revoke credential':'Permanently record a revocation event on the ledger.'}
+    subtitle = subtitles.get(title, 'Review the outcome of your credential operation.')
     return HTMLResponse(f'''<!doctype html>
 <html lang="en">
 <head>
@@ -390,6 +392,53 @@ def page(title, body):
     .hero::after {{ content:""; position:absolute; right:-40px; top:-60px; width:190px; height:190px; border:1px solid rgba(34,211,238,.14); border-radius:40px; transform:rotate(35deg); pointer-events:none; }}
     .footer-note {{ font-size:12px; }}
     input[type="hidden"] {{ display:none; }}
+
+    /* Web3 workspace */
+    :root {{ --bg:#080b12; --panel:#111722; --muted:#9ba8ba; --green:#a3f875; --cyan:#65ddf4; --danger:#ff8798; }}
+    body {{ background:radial-gradient(ellipse at 82% 0%,#142637 0%,transparent 45%),#080b12; }}
+    body::before {{ opacity:.35; background-size:48px 48px; }}
+    header {{ position:fixed; inset:0 auto 0 0; width:260px; background:#0c111b; border-right:1px solid #263241; border-bottom:0; }}
+    .header-wrap {{ padding:28px 19px; height:100%; display:flex; flex-direction:column; }}
+    .brand {{ gap:12px; }} .brand-icon {{ flex:none; width:42px; height:42px; color:var(--green); }}
+    .brand-title {{ font-size:22px; letter-spacing:-.05em; }} .eyebrow {{ font-size:9px; letter-spacing:.12em; }}
+    nav {{ flex-direction:column; gap:6px; margin-top:34px; }}
+    nav a {{ background:transparent; border-radius:9px; padding:13px 14px; font-size:14px; color:#aab8ca; }}
+    nav a[aria-current="page"] {{ border-color:#3b5941; background:#172a21; }}
+    .nav-caption {{ color:#77869a; font-size:10px; letter-spacing:.18em; font-weight:800; margin:30px 14px -23px; }}
+    .sidebar-bottom {{ margin-top:auto; border-top:1px solid #253140; padding:20px 8px 0; font-size:12px; color:var(--muted); }}
+    .sidebar-bottom b {{ color:var(--green); display:block; margin-bottom:6px; }}
+    main {{ max-width:1440px; margin:0 0 0 260px; padding:28px 38px 55px; }}
+    .topline {{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:24px; color:var(--muted); font-size:12px; }}
+    .network {{ display:inline-flex; align-items:center; gap:8px; border:1px solid #34483d; border-radius:99px; padding:7px 12px; color:var(--green); background:#14221c; }}
+    .dot {{ width:7px;height:7px;border-radius:50%;background:currentColor; box-shadow:0 0 12px currentColor; }}
+    .hero {{ background:linear-gradient(115deg,#162538,#101a28 65%,#163324); border:1px solid #31444d; border-radius:18px; padding:30px; }}
+    .hero h1 {{ font-size:clamp(28px,4vw,43px); }} .hero p {{ font-size:14px; }}
+    .hero-badge {{ border:0; padding:0; background:none; color:var(--green); font-size:10px; letter-spacing:.16em; }}
+    section {{ background:#111722; border:1px solid #263241; border-radius:15px; box-shadow:0 8px 25px #0002; }}
+    .grid {{ grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }}
+    .grid section {{ padding:19px; background:#111722; }} .grid section h2 {{ font-size:30px; }}
+    .metric-icon {{ color:var(--green); font-size:13px; }} .grid section small {{ letter-spacing:.05em; }}
+    .split {{ display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:16px; }}
+    .section-head {{ display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:16px; }} .section-head h2 {{ margin:0; }}
+    .event-row {{ display:grid; grid-template-columns:75px 1fr auto; gap:12px; align-items:center; padding:13px 0; border-top:1px solid #263241; font-size:13px; }}
+    .mono {{ font-family:ui-monospace,Consolas,monospace; overflow-wrap:anywhere; }}
+    .event-row .mono {{ color:var(--muted); }}
+    .pill {{ display:inline-block; border:1px solid #344d50; background:#16252e; color:var(--cyan); border-radius:7px; font-size:11px; font-weight:700; padding:4px 8px; text-transform:uppercase; }}
+    .pill.issue {{ color:var(--green); background:#1b2b22; border-color:#35533b; }} .pill.revoke {{ color:var(--danger); background:#30202b; border-color:#643442; }}
+    .bar {{ height:8px; border-radius:20px; background:#29313f; overflow:hidden; margin:12px 0; }} .bar span {{ display:block; height:100%; background:var(--green); }}
+    .muted {{ color:var(--muted); font-size:13px; }}
+    .block-card {{ position:relative; }} .block-card + .block-card::before {{ content:'↓'; position:absolute; top:-25px; left:30px; color:var(--green); }}
+    .hash-line {{ display:flex; align-items:center; gap:12px; margin:10px 0; }} .hash-line .mono {{ flex:1; min-width:0; color:#b9d9e4; font-size:12px; }}
+    details {{ border-top:1px solid #293342; margin-top:18px; padding-top:12px; }} summary {{ cursor:pointer; color:var(--cyan); font-size:13px; }}
+    button,.action {{ border-radius:8px; }} button {{ background:var(--green); color:#0c180d; box-shadow:none; }} button:hover {{ box-shadow:0 0 20px #a3f87525; }}
+    button.secondary {{ color:var(--cyan); background:#142631; border:1px solid #34505d; box-shadow:none; padding:8px 12px; font-size:12px; }}
+    button.danger {{ background:#ff8798; color:#2c0b14; }}
+    input,textarea {{ background:#0a101a; border-color:#344253; border-radius:9px; }}
+    input[type=file] {{ padding:12px; }} .form-hint {{ color:var(--muted); font-size:13px; margin-bottom:16px; }}
+    .result-panel {{ border-left:4px solid var(--green); }} .result-panel.failure {{ border-left-color:var(--danger); }}
+    .toast {{ position:fixed; bottom:22px; right:22px; padding:12px 20px; background:#1a2e25; color:var(--green); border:1px solid #4a7752; border-radius:10px; z-index:50; }}
+    @media(max-width:1050px) {{ .grid {{grid-template-columns:repeat(2,minmax(0,1fr));}} .split {{grid-template-columns:1fr;}} main {{padding:24px;}} }}
+    @media(max-width:760px) {{ header {{position:relative;width:auto;}} .header-wrap {{padding:16px;}} nav {{flex-direction:row; margin-top:12px;}} nav a {{width:auto;padding:8px;font-size:12px;}} .nav-caption,.sidebar-bottom {{display:none;}} main {{margin:0;padding:16px;}} .hero {{padding:20px;}} .grid section {{padding:15px;}} .hash-line {{flex-wrap:wrap;}} }}
 </style>
 </head>
 <body>
@@ -399,33 +448,50 @@ def page(title, body):
             <div class="brand">
                 <div class="brand-icon">⛓</div>
                 <div class="brand-text">
-                    <div class="eyebrow">Blockchain secured</div>
-                    <div class="brand-title">Academic Credential Verification</div>
+                    <div class="eyebrow">Academic verification</div>
+                    <div class="brand-title">CredChain</div>
                 </div>
             </div>
         </div>
 
+        <div class="nav-caption">WORKSPACE</div>
         <nav>
             {links}
         </nav>
+        <div class="sidebar-bottom"><b>● Local workspace</b>SHA-256 · Ed25519<br>Single authorized issuer<br>Educational prototype</div>
     </div>
 </header>
 
 <main>
+    <div class="topline"><span>WORKSPACE / {escape(title.upper())}</span><span class="network"><span class="dot"></span> Local ledger</span></div>
     <div class="hero">
         <div class="hero-top">
             <div class="hero-badge">Cryptographic credential verification</div>
         </div>
         <h1>{title}</h1>
         <p>
-            Secure academic credential issuance and verification powered by hashing,
-            digital signatures and a tamper-evident local ledger.
+            {escape(subtitle)}
         </p>
     </div>
 
     {body}
     <div class="footer-note">LOCAL DEMO · SHA-256 / Ed25519 · Single authorized issuer · Fictional student data only</div>
 </main>
+<script>
+function notify(message) {{
+  const old=document.querySelector('.toast'); if(old) old.remove();
+  const node=document.createElement('div'); node.className='toast'; node.setAttribute('role','status'); node.textContent=message; document.body.appendChild(node); setTimeout(()=>node.remove(),2500);
+}}
+async function copyField(id) {{
+  const el=document.getElementById(id); if(!el) return;
+  try {{ await navigator.clipboard.writeText(el.value ?? el.textContent); notify('Copied to clipboard'); }} catch(e) {{ notify('Copy unavailable. Select the text manually.'); }}
+}}
+async function loadJSON(input) {{
+  if(!input.files.length) return;
+  const file=input.files[0]; if(file.size>45000) {{ notify('File too large for this demo'); input.value=''; return; }}
+  try {{ const raw=await file.text(); JSON.parse(raw); document.querySelector('textarea[name=packet]').value=raw; notify('Credential loaded'); }} catch(e) {{ notify('Invalid JSON file'); }}
+}}
+</script>
 </body>
 </html>''')
 
@@ -444,9 +510,21 @@ async def read_form(request, protected=False):
 @app.get('/')
 def home():
     with lock:
-        n=len(ledger.chain); valid=ledger.validate(); issued=sum(b['event']['type']=='issue' for b in ledger.chain)
-    status_class = 'ok' if valid else 'bad'
-    return page('Dashboard',f'<div class="grid"><section><span class="metric-icon">[ 01 ]</span><small>Total blocks</small><h2>{n}</h2></section><section><span class="metric-icon">[ 02 ]</span><small>Credentials issued</small><h2>{issued}</h2></section><section><span class="metric-icon">[ 03 ]</span><small>Chain integrity</small><h2 class="{status_class}">{"Valid" if valid else "Invalid"}</h2></section></div><section><h2>Credential lifecycle</h2><div class="steps"><div class="step"><code>01 / ISSUE</code><b>Sign credential</b><span>Authorize and sign a digital certificate.</span></div><div class="step"><code>02 / RECORD</code><b>Anchor to ledger</b><span>Record a credential hash and identifier.</span></div><div class="step"><code>03 / VERIFY</code><b>Check authenticity</b><span>Validate the signature and revocation status.</span></div></div><div class="actions"><a class="action" href="/issue">Issue credential →</a><a class="action" href="/verify">Verify credential →</a><a class="action" href="/chain">Explore ledger →</a></div></section>')
+        n=len(ledger.chain); valid=ledger.validate()
+        issued=sum(b['event']['type']=='issue' for b in ledger.chain)
+        revoked=sum(b['event']['type']=='revoke' for b in ledger.chain)
+        recent=list(reversed(ledger.chain[-5:]))
+    status_class='ok' if valid else 'bad'
+    rows=''.join(f'<div class="event-row"><span class="mono">#{b["index"]:04d}</span><span class="mono">{escape(b["hash"][:18])}…</span><span class="pill {escape(b["event"]["type"])}">{escape(b["event"]["type"])}</span></div>' for b in recent)
+    active=max(0,issued-revoked); ratio=round(100*active/issued) if issued else 0
+    return page('Dashboard',f'''<div class="grid">
+    <section><span class="metric-icon">01 / LEDGER</span><small>Total blocks</small><h2>{n}</h2></section>
+    <section><span class="metric-icon">02 / RECORDS</span><small>Issued</small><h2>{issued}</h2></section>
+    <section><span class="metric-icon">03 / STATUS</span><small>Revoked</small><h2>{revoked}</h2></section>
+    <section><span class="metric-icon">04 / INTEGRITY</span><small>Chain status</small><h2 class="{status_class}">{"Valid" if valid else "Invalid"}</h2></section></div>
+    <div class="split"><section><div class="section-head"><h2>Recent ledger activity</h2><a href="/chain">View all →</a></div>{rows}</section>
+    <section><h2>Credential status</h2><p class="muted">Active records (issued less revoked)</p><h1 class="ok">{active}</h1><div class="bar" role="img" aria-label="{ratio}% active"><span style="width:{ratio}%"></span></div><p class="muted">{ratio}% active · {revoked} revoked</p><div class="actions"><a class="action" href="/issue">+ Issue</a><a class="action" href="/verify">Verify →</a></div></section></div>
+    <section><h2>Credential lifecycle</h2><div class="steps"><div class="step"><code>01 / ISSUE</code><b>Sign credential</b><span>Authorize and sign a digital certificate.</span></div><div class="step"><code>02 / RECORD</code><b>Anchor to ledger</b><span>Record a credential hash and identifier.</span></div><div class="step"><code>03 / VERIFY</code><b>Check authenticity</b><span>Validate the signature and revocation status.</span></div></div></section>''')
 
 @app.get('/issue')
 def issue_form():
@@ -460,11 +538,11 @@ async def issue(request:Request):
         with lock: packet=ledger.issue(values)
     except (ValueError,KeyError) as e: return page('Issue failed',f'<section>{escape(str(e))}</section>')
     encoded=escape(json.dumps(packet,indent=2))
-    return page('Credential issued',f'<section><p>Copy the JSON below or save it as a JSON file. It contains the credential and its digital signature.</p><textarea id="certificate" rows="18" readonly>{encoded}</textarea><button onclick="const a=document.createElement(\'a\');a.href=URL.createObjectURL(new Blob([document.getElementById(\'certificate\').value],{{type:\'application/json\'}}));a.download=\'credential.json\';a.click();URL.revokeObjectURL(a.href)">Save credential JSON</button></section>')
+    return page('Credential issued',f'<section><p>Copy the JSON below or save it as a JSON file. It contains the credential and its digital signature.</p><textarea id="certificate" rows="18" readonly>{encoded}</textarea><button class="secondary" onclick="copyField(\'certificate\')">Copy JSON</button> <button onclick="const a=document.createElement(\'a\');a.href=URL.createObjectURL(new Blob([document.getElementById(\'certificate\').value],{{type:\'application/json\'}}));a.download=\'credential.json\';a.click();URL.revokeObjectURL(a.href)">Save credential JSON</button></section>')
 
 @app.get('/verify')
 def verify_form():
-    return page('Verify credential',form('/verify','<label>Paste credential JSON<textarea name="packet" rows="15" required></textarea></label>'))
+    return page('Verify credential',form('/verify','<p class="form-hint">Upload a saved certificate or paste its JSON below.</p><label>Upload credential JSON<input type="file" accept=".json,application/json" onchange="loadJSON(this)"></label><label>Credential JSON<textarea name="packet" rows="12" required placeholder="Paste your signed certificate here..."></textarea></label>'))
 
 @app.post('/verify')
 async def verify(request:Request):
@@ -473,19 +551,20 @@ async def verify(request:Request):
         with lock: result=ledger.verify(json.loads(values.get('packet','')))
     except (ValueError,TypeError): result='Invalid JSON'
     status_class = "ok" if result == "Valid" else "bad"
-    return page('Verification result',f'<section><p class="result {status_class}">{escape(result)}</p><a href="/verify">Verify another credential</a></section>')
+    panel_class = "" if result == "Valid" else "failure"
+    return page('Verification result',f'<section class="result-panel {panel_class}"><p class="result {status_class}">{escape(result)}</p><a href="/verify">Verify another credential</a></section>')
 
 @app.get('/chain')
 def chain():
     with lock:
-        blocks=''.join(f'<section><h2>Block {b["index"]} · {escape(b["event"]["type"])}</h2><pre>{escape(json.dumps(b,indent=2))}</pre></section>' for b in ledger.chain)
         status=ledger.validate()
-    status_class = "ok" if status else "bad"
-    return page('Blockchain explorer',f'<section>Chain integrity: <strong class="{status_class}">{"Valid" if status else "Invalid"}</strong></section>'+blocks)
+        blocks=''.join(f'''<section class="block-card"><div class="section-head"><h2>Block #{b['index']:04d}</h2><span class="pill {escape(b['event']['type'])}">{escape(b['event']['type'])}</span></div><small>BLOCK HASH</small><div class="hash-line"><span id="hash-{b['index']}" class="mono">{escape(b['hash'])}</span><button class="secondary" onclick="copyField('hash-{b['index']}')">Copy</button></div><small>PREVIOUS HASH</small><div class="hash-line"><span class="mono">{escape(b['previous_hash'])}</span></div><details><summary>Inspect full block JSON and digital signature</summary><pre>{escape(json.dumps(b,indent=2))}</pre></details></section>''' for b in ledger.chain)
+    status_class='ok' if status else 'bad'
+    return page('Blockchain explorer',f'<section><div class="section-head"><h2>Ledger integrity</h2><strong class="{status_class}">{"Valid" if status else "Invalid"}</strong></div><p class="muted">Each block links to the previous block through its SHA-256 hash. Expand a block to inspect its signed data.</p></section>'+blocks)
 
 @app.get('/revoke')
 def revoke_form():
-    return page('Revoke credential',form('/revoke','<label>Credential ID<input name="id" required></label>',True))
+    return page('Revoke credential',form('/revoke','<p class="form-hint">Revocation is recorded as a new block. This operation cannot be undone in this prototype.</p><label>Credential ID<input name="id" required></label>',True))
 
 @app.post('/revoke')
 async def revoke(request:Request):
@@ -494,4 +573,5 @@ async def revoke(request:Request):
         with lock: ledger.revoke(values.get('id',''))
         result='Credential revoked'
     except ValueError as e: result=str(e)
-    return page('Revocation result',f'<section>{escape(result)}</section>')
+    status_class='ok' if result=='Credential revoked' else 'bad'
+    return page('Revocation result',f'<section><p class="result {status_class}">{escape(result)}</p><a href="/chain">Inspect ledger →</a></section>')
