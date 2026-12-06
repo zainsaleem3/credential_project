@@ -625,24 +625,109 @@ def dashboard_chart():
     </section>
     """
 
+
 @app.get('/')
 def home():
     with lock:
-        n=len(ledger.chain); valid=ledger.validate()
-        issued=sum(b['event']['type']=='issue' for b in ledger.chain)
-        revoked=sum(b['event']['type']=='revoke' for b in ledger.chain)
-        recent=list(reversed(ledger.chain[-5:]))
-    status_class='ok' if valid else 'bad'
-    rows=''.join(f'<div class="event-row"><span class="mono">#{b["index"]:04d}</span><span class="mono">{escape(b["hash"][:18])}…</span><span class="pill {escape(b["event"]["type"])}">{escape(b["event"]["type"])}</span></div>' for b in recent)
-    active=max(0,issued-revoked); ratio=round(100*active/issued) if issued else 0
-    return page('Dashboard',f'''<div class="grid">
-    <section><span class="metric-icon">01 / LEDGER</span><small>Total blocks</small><h2>{n}</h2></section>
-    <section><span class="metric-icon">02 / RECORDS</span><small>Issued</small><h2>{issued}</h2></section>
-    <section><span class="metric-icon">03 / STATUS</span><small>Revoked</small><h2>{revoked}</h2></section>
-    <section><span class="metric-icon">04 / INTEGRITY</span><small>Chain status</small><h2 class="{status_class}">{"Valid" if valid else "Invalid"}</h2></section></div>
-    <div class="split"><section><div class="section-head"><h2>Recent ledger activity</h2><a href="/chain">View all →</a></div>{rows}</section>
-    <section><h2>Credential status</h2><p class="muted">Active records (issued less revoked)</p><h1 class="ok">{active}</h1><div class="bar" role="img" aria-label="{ratio}% active"><span style="width:{ratio}%"></span></div><p class="muted">{ratio}% active · {revoked} revoked</p><div class="actions"><a class="action" href="/issue">+ Issue</a><a class="action" href="/verify">Verify →</a></div></section></div>
-    <section><h2>Credential lifecycle</h2><div class="steps"><div class="step"><code>01 / ISSUE</code><b>Sign credential</b><span>Authorize and sign a digital certificate.</span></div><div class="step"><code>02 / RECORD</code><b>Anchor to ledger</b><span>Record a credential hash and identifier.</span></div><div class="step"><code>03 / VERIFY</code><b>Check authenticity</b><span>Validate the signature and revocation status.</span></div></div></section>''')
+        n = len(ledger.chain)
+        valid = ledger.validate()
+        issued = sum(b['event']['type'] == 'issue' for b in ledger.chain)
+        revoked = sum(b['event']['type'] == 'revoke' for b in ledger.chain)
+        recent = list(reversed(ledger.chain[-5:]))
+
+    status_class = 'ok' if valid else 'bad'
+
+    rows = ''.join(
+        f'<div class="event-row">'
+        f'<span class="mono">#{b["index"]:04d}</span>'
+        f'<span class="mono">{escape(b["hash"][:18])}…</span>'
+        f'<span class="pill {escape(b["event"]["type"])}">'
+        f'{escape(b["event"]["type"])}</span></div>'
+        for b in recent
+    )
+
+    active = max(0, issued - revoked)
+    ratio = round(100 * active / issued) if issued else 0
+
+    return page('Dashboard', f'''
+        <div class="grid">
+            <section>
+                <span class="metric-icon">01 / LEDGER</span>
+                <small>Total blocks</small>
+                <h2>{n}</h2>
+            </section>
+
+            <section>
+                <span class="metric-icon">02 / RECORDS</span>
+                <small>Issued</small>
+                <h2>{issued}</h2>
+            </section>
+
+            <section>
+                <span class="metric-icon">03 / STATUS</span>
+                <small>Revoked</small>
+                <h2>{revoked}</h2>
+            </section>
+
+            <section>
+                <span class="metric-icon">04 / INTEGRITY</span>
+                <small>Chain status</small>
+                <h2 class="{status_class}">
+                    {"Valid" if valid else "Invalid"}
+                </h2>
+            </section>
+        </div>
+
+        <div class="split">
+            <section>
+                <div class="section-head">
+                    <h2>Recent ledger activity</h2>
+                    <a href="/chain">View all →</a>
+                </div>
+                {rows}
+            </section>
+
+            <section>
+                <h2>Credential status</h2>
+                <p class="muted">Active records (issued less revoked)</p>
+                <h1 class="ok">{active}</h1>
+                <div class="bar" role="img" aria-label="{ratio}% active">
+                    <span style="width:{ratio}%"></span>
+                </div>
+                <p class="muted">{ratio}% active · {revoked} revoked</p>
+                <div class="actions">
+                    <a class="action" href="/issue">+ Issue</a>
+                    <a class="action" href="/verify">Verify →</a>
+                </div>
+            </section>
+        </div>
+
+        {dashboard_chart()}
+
+        <section>
+            <h2>Credential lifecycle</h2>
+            <div class="steps">
+                <div class="step">
+                    <code>01 / ISSUE</code>
+                    <b>Sign credential</b>
+                    <span>Authorize and sign a digital certificate.</span>
+                </div>
+
+                <div class="step">
+                    <code>02 / RECORD</code>
+                    <b>Anchor to ledger</b>
+                    <span>Record a credential hash and identifier.</span>
+                </div>
+
+                <div class="step">
+                    <code>03 / VERIFY</code>
+                    <b>Check authenticity</b>
+                    <span>Validate the signature and revocation status.</span>
+                </div>
+            </div>
+        </section>
+    ''')
+
 
 @app.get('/issue')
 def issue_form():
