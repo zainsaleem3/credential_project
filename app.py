@@ -1,4 +1,5 @@
 import json, os, secrets, threading
+from datetime import datetime, timedelta, timezone
 from html import escape
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.responses import HTMLResponse
@@ -506,6 +507,123 @@ async def read_form(request, protected=False):
     if not secrets.compare_digest(values.get('csrf',''),token): raise HTTPException(403)
     if protected and not secrets.compare_digest(values.get('password',''),admin): raise HTTPException(403,'Incorrect issuer password')
     return values
+
+def dashboard_chart():
+    today = datetime.now(timezone.utc).date()
+
+    days = [
+        today - timedelta(days=i)
+        for i in range(6, -1, -1)
+    ]
+
+    counts = {
+        day: {"issue": 0, "revoke": 0}
+        for day in days
+    }
+
+    with lock:
+        blocks = list(ledger.chain)
+
+    for block in blocks:
+        event = block.get("event", {})
+        event_type = event.get("type")
+
+        if event_type not in ("issue", "revoke"):
+            continue
+
+        try:
+            event_day = datetime.fromtimestamp(
+                block["timestamp"] / 1_000_000_000,
+                tz=timezone.utc
+            ).date()
+
+            if event_day in counts:
+                counts[event_day][event_type] += 1
+        except (KeyError, TypeError, ValueError, OSError):
+            continue
+
+    peak = max(
+        (max(v["issue"], v["revoke"]) for v in counts.values()),
+        default=1
+    )
+    peak = max(peak, 1)
+
+    bars = ""
+
+    for day in days:
+        issued = counts[day]["issue"]
+        revoked = counts[day]["revoke"]
+
+        bars += f"""
+        <div style="
+            flex:1;
+            display:flex;
+            flex-direction:column;
+            align-items:center;
+            gap:8px;
+        ">
+            <div style="
+                height:150px;
+                width:100%;
+                display:flex;
+                align-items:flex-end;
+                justify-content:center;
+                gap:5px;
+                border-bottom:1px solid #344253;
+            ">
+                <div title="{issued} issued"
+                    style="
+                    width:20px;
+                    height:{issued / peak * 100}%;
+                    min-height:{'3px' if issued else '0'};
+                    background:#a3f875;
+                    border-radius:5px 5px 0 0;
+                "></div>
+
+                <div title="{revoked} revoked"
+                    style="
+                    width:20px;
+                    height:{revoked / peak * 100}%;
+                    min-height:{'3px' if revoked else '0'};
+                    background:#ff8798;
+                    border-radius:5px 5px 0 0;
+                "></div>
+            </div>
+
+            <span style="color:#9ba8ba;font-size:12px;">
+                {day.strftime('%a')}
+            </span>
+        </div>
+        """
+
+    return f"""
+    <section style="margin-top:18px;">
+        <div class="section-head">
+            <h2>Credential Activity</h2>
+            <span style="font-size:12px;color:#9ba8ba;">
+                LAST 7 DAYS
+            </span>
+        </div>
+
+        <div style="
+            display:flex;
+            gap:18px;
+            margin-bottom:18px;
+            font-size:12px;
+        ">
+            <span style="color:#a3f875;">● Issued</span>
+            <span style="color:#ff8798;">● Revoked</span>
+        </div>
+
+        <div style="
+            display:flex;
+            gap:12px;
+            align-items:flex-end;
+        ">
+            {bars}
+        </div>
+    </section>
+    """
 
 @app.get('/')
 def home():
