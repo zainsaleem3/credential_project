@@ -12,9 +12,9 @@ admin = os.environ.get('ISSUER_PASSWORD') or secrets.token_urlsafe(12)
 print('Demo issuer password:', admin, flush=True)
 
 def page(title, body):
-    active = {'Dashboard':'/', 'Issue credential':'/issue', 'Credential issued':'/issue', 'Issue failed':'/issue', 'Verify credential':'/verify', 'Verification result':'/verify', 'Blockchain explorer':'/chain', 'Revoke credential':'/revoke', 'Revocation result':'/revoke'}.get(title, '')
-    links = ''.join(f'<a href="{path}"'+ (' aria-current="page"' if path == active else '')+f'>{label}</a>' for path,label in [('/', 'Dashboard'),('/issue','Issue credential'),('/verify','Verify credential'),('/chain','Blockchain explorer'),('/revoke','Revoke')])
-    subtitles = {'Dashboard':'Monitor credential activity and the integrity of your local ledger.', 'Issue credential':'Create a signed academic record with an authorized issuer.', 'Verify credential':'Validate a certificate against its signature and ledger record.', 'Blockchain explorer':'Inspect the cryptographic links between ledger blocks.', 'Revoke credential':'Permanently record a revocation event on the ledger.'}
+    active = {'Dashboard':'/', 'Issue Credential':'/issue', 'Credential issued':'/issue', 'Issue failed':'/issue', 'Verify credential':'/verify', 'Verification result':'/verify', 'Blockchain Explorer':'/chain', 'Revoke credential':'/revoke', 'Revocation Result':'/revoke'}.get(title, '')
+    links = ''.join(f'<a href="{path}"'+ (' aria-current="page"' if path == active else '')+f'>{label}</a>' for path,label in [('/', 'Dashboard'),('/issue','Issue credential'),('/verify','Verify Credential'),('/chain','Blockchain Explorer'),('/revoke','Revoke')])
+    subtitles = {'Dashboard':'Monitor Credential activity and the integrity of your local ledger.', 'Issue credential':'Create a signed academic record with an authorized issuer.', 'Verify Credential':'Validate a certificate against its signature and ledger record.', 'Blockchain Explorer':'Inspect the cryptographic links between ledger blocks.', 'Revoke credential':'Permanently record a revocation event on the ledger.'}
     subtitle = subtitles.get(title, 'Review the outcome of your credential operation.')
     return HTMLResponse(f'''<!doctype html>
 <html lang="en">
@@ -560,7 +560,7 @@ def chain():
         status=ledger.validate()
         blocks=''.join(f'''<section class="block-card"><div class="section-head"><h2>Block #{b['index']:04d}</h2><span class="pill {escape(b['event']['type'])}">{escape(b['event']['type'])}</span></div><small>BLOCK HASH</small><div class="hash-line"><span id="hash-{b['index']}" class="mono">{escape(b['hash'])}</span><button class="secondary" onclick="copyField('hash-{b['index']}')">Copy</button></div><small>PREVIOUS HASH</small><div class="hash-line"><span class="mono">{escape(b['previous_hash'])}</span></div><details><summary>Inspect full block JSON and digital signature</summary><pre>{escape(json.dumps(b,indent=2))}</pre></details></section>''' for b in ledger.chain)
     status_class='ok' if status else 'bad'
-    return page('Blockchain explorer',f'<section><div class="section-head"><h2>Ledger integrity</h2><strong class="{status_class}">{"Valid" if status else "Invalid"}</strong></div><p class="muted">Each block links to the previous block through its SHA-256 hash. Expand a block to inspect its signed data.</p></section>'+blocks)
+    return page('Blockchain Explorer',f'<section><div class="section-head"><h2>Ledger integrity</h2><strong class="{status_class}">{"Valid" if status else "Invalid"}</strong></div><p class="muted">Each block links to the previous block through its SHA-256 hash. Expand a block to inspect its signed data.</p></section>'+blocks)
 
 @app.get('/revoke')
 def revoke_form():
